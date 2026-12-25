@@ -75,7 +75,7 @@ function setupMusic() {
 // subiendo suavemente y enfocándose.
 function setupScrollReveal() {
     if (!('IntersectionObserver' in window)) return;
-    const items = document.querySelectorAll('.content section > *:not(.section-divider), .content .countdown-section > *, .content .bienvenida-section > *, .content .footer-verso, .content .footer-content');
+    const items = document.querySelectorAll('.content section > *:not(.section-divider), .content .countdown-section > *, .content .bienvenida-section > *, .content .pase, .content .footer-verso, .content .footer-content');
     const io = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
             if (entry.isIntersecting) {
@@ -95,7 +95,7 @@ function setupScrollReveal() {
 // Inicializar cuando el DOM esté listo
 // Calendario del mes de la boda con el día marcado (semana de lunes a domingo).
 // Para otra boda, basta con cambiar WEDDING_DATE.
-const WEDDING_DATE = { anio: 2027, mes: 1, dia: 13 }; // mes: 0 = enero
+const WEDDING_DATE = { anio: 2027, mes: 10, dia: 13 }; // mes: 0 = enero
 function renderCalendar() {
     const grid = document.getElementById('calGrid');
     const titulo = document.getElementById('calMes');
@@ -119,7 +119,6 @@ document.addEventListener('DOMContentLoaded', function() {
     renderCalendar();
     initializeCountdown();
     initializeCarousel();
-    initializeGuestGreeting();
     setupIntroEnvelope();
 
     setupMusic();
@@ -158,7 +157,7 @@ function updateMusicIcon() {
 
 // Countdown
 function initializeCountdown() {
-    const targetDate = new Date('2027-02-13T17:00:00-04:00').getTime();
+    const targetDate = new Date(document.body.dataset.ivFecha) /* la fecha va en <body data-iv-fecha> */.getTime();
     
     function updateCountdown() {
         const now = new Date().getTime();
@@ -372,9 +371,7 @@ function showGifts() {
 
 // Confirmación de asistencia (Google Form)
 // (antes: https://docs.google.com/forms/d/e/1FAIpQLSdIYoM33yAkMmS4DZCRVmO9_IE0gZT4eEw8cV0r2PgWlYE0Ag/viewform?usp=header)
-function confirmAttendance() {
-    // Plantilla de muestra: el botón no abre nada
-}
+
 
 // Sistema de Toast
 function showToast(title, message) {
@@ -397,58 +394,6 @@ function showToast(title, message) {
 // del contenido, ver .hero-section y .content en CCSB.css), igual que en
 // boda100L. Ya no hace falta mover nada por JS en el scroll.
 
-// Saludo personalizado por invitado/familia, leído desde la URL.
-// Formatos soportados:
-//   ?invitados=Juan Arias,Yerianny Arias,Valery Arias
-//   ?familia=Arias
-function initializeGuestGreeting() {
-    const params = new URLSearchParams(window.location.search);
-    const invitadosParam = params.get('invitados');
-    const familiaParam = params.get('familia');
-
-    const section = document.getElementById('guestSection');
-    const badge = document.getElementById('guestBadge');
-    const subtitle = document.getElementById('guestSubtitle');
-    const greeting = document.getElementById('guestGreeting');
-    if (!section || !badge || !subtitle || !greeting) return;
-
-    let names = [];
-
-    if (invitadosParam) {
-        names = invitadosParam.split(',').map(n => decodeURIComponent(n.trim())).filter(Boolean);
-    } else if (familiaParam) {
-        names = [`Familia ${familiaParam.trim()}`];
-    }
-
-    if (names.length === 0) return;
-
-    // Badge con el total de invitados
-    badge.textContent = names.length;
-
-    // Subtítulo de acompañantes: solo tiene sentido cuando hay más de un
-    // nombre individual (no aplica al formato "Familia X")
-    const companions = invitadosParam ? names.length - 1 : 0;
-    if (companions > 0) {
-        subtitle.textContent = `(${companions} acompañante${companions > 1 ? 's' : ''})`;
-        subtitle.style.display = 'block';
-    } else {
-        subtitle.style.display = 'none';
-    }
-
-    // Limpiar contenido previo
-    greeting.innerHTML = '';
-
-    names.forEach((name, index) => {
-        const nameSpan = document.createElement('span');
-        const colorIndex = (index % 4) + 1;
-        nameSpan.className = `guest-name color-${colorIndex}`;
-        nameSpan.textContent = name;
-        greeting.appendChild(nameSpan);
-    });
-
-    section.style.display = 'block';
-}
-
 // Forzar limpieza de caches en clientes antiguos
 (function() {
   function clearCaches() {
@@ -467,3 +412,12 @@ function initializeGuestGreeting() {
     clearCaches();
   }
 })();
+
+// Sección del invitado: número de lugares, y letra más pequeña en los nombres muy largos
+document.addEventListener('invitavale:listo', e => {
+    const pase = document.querySelector('.pase');
+    if (!pase || !e.detail) return;
+    pase.classList.toggle('nombre-largo', e.detail.nombre.length > 24);
+    document.getElementById('paseNum').textContent = e.detail.lugares;
+    document.getElementById('paseValida').textContent = 'Invitación válida para ' + (e.detail.lugares === 1 ? 'una persona' : e.detail.lugares + ' personas') + '.';
+});
